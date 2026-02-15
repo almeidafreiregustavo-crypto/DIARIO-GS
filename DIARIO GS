@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DIÁRIO GS</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family: Arial, sans-serif;
+}
+
+body{
+    background: linear-gradient(180deg, #000000, #8B0000);
+    color:white;
+    text-align:center;
+}
+
+header{
+    padding:20px;
+    font-size:40px;
+    font-weight:bold;
+    letter-spacing:3px;
+    background:black;
+    box-shadow:0 0 15px red;
+}
+
+.aviso{
+    color:yellow;
+    font-weight:bold;
+    padding:20px;
+    font-size:18px;
+}
+
+.timer{
+    font-size:22px;
+    color:#00ffcc;
+    margin-bottom:15px;
+}
+
+.container{
+    background:rgba(0,0,0,0.9);
+    margin:20px auto;
+    padding:20px;
+    width:95%;
+    max-width:500px;
+    border-radius:15px;
+    box-shadow:0 0 20px red;
+}
+
+input, select{
+    width:100%;
+    padding:12px;
+    margin:8px 0;
+    border-radius:8px;
+    border:none;
+}
+
+button{
+    width:100%;
+    padding:15px;
+    margin-top:10px;
+    border:none;
+    border-radius:10px;
+    font-weight:bold;
+    font-size:16px;
+    cursor:pointer;
+}
+
+.btn-inscrever{
+    background:red;
+    color:white;
+}
+
+.btn-pago{
+    background:green;
+    color:white;
+}
+
+.contador{
+    margin-top:10px;
+    font-size:18px;
+    color:#00ffcc;
+}
+
+.alerta{
+    font-size:20px;
+    font-weight:bold;
+    margin-top:10px;
+}
+
+.lotado{
+    color:red;
+}
+
+.ultimas{
+    color:orange;
+}
+
+.fechado{
+    color:#ff4444;
+    font-size:22px;
+    font-weight:bold;
+    margin-top:15px;
+}
+
+.pagina{
+    display:none;
+    padding:20px;
+}
+
+.ativa{
+    display:block;
+}
+
+.pix-box{
+    margin-top:30px;
+    font-size:20px;
+}
+</style>
+</head>
+<body>
+
+<header>DIÁRIO GS</header>
+
+<div class="aviso">
+VERIFIQUE A HORA DO DIÁRIO, VERIFIQUE O MODO DE JOGO (SOLO OU DUO), LEIA AS REGRAS NA DESCRIÇÃO DO GRUPO
+</div>
+
+<div class="timer">
+⏳ Próximo diário começa em: <span id="contadorTempo"></span>
+</div>
+
+<div id="statusHorario" class="fechado"></div>
+
+<!-- PÁGINA 1 -->
+<div id="pagina1" class="pagina ativa">
+
+<div class="container">
+<h2>Ficha de Inscrição</h2>
+
+<input type="email" id="email" placeholder="Seu e-mail" required>
+<input type="text" id="nick" placeholder="Nickname (no jogo)" required>
+<input type="tel" id="telefone" placeholder="Telefone" required>
+
+<p><strong>CHAVE PIX PARA RECEBER O PAGAMENTO</strong></p>
+
+<select id="tipoPix" required>
+<option value="">Tipo de chave</option>
+<option value="Número de celular">Número de celular</option>
+<option value="CPF">CPF</option>
+<option value="E-mail">E-mail</option>
+<option value="Chave aleatória">Chave aleatória</option>
+</select>
+
+<input type="text" id="chavePix" placeholder="CHAVE PIX" required>
+
+<button class="btn-inscrever" id="btnInscrever" onclick="enviar()">INSCREVER-SE</button>
+
+<div class="contador">
+Inscritos hoje: <span id="contador">0</span> / 48
+<br>
+Vagas restantes: <span id="restantes">48</span>
+</div>
+
+<div id="alertaVagas" class="alerta"></div>
+
+</div>
+</div>
+
+<!-- PÁGINA 2 -->
+<div id="pagina2" class="pagina">
+
+<div class="pix-box">
+<h2>VALOR DA INSCRIÇÃO: R$5,00</h2>
+<p><strong>PIX:</strong> 11 98558-3600</p>
+<p><strong>TIPO DE CHAVE:</strong> NÚMERO DE CELULAR</p>
+</div>
+
+<br>
+
+<button class="btn-pago" onclick="pago()">PAGAMENTO REALIZADO</button>
+
+</div>
+
+<script>
+
+const LIMITE = 48;
+const HORA_DIARIO = 22; // ALTERADO PARA 22:00
+
+const hoje = new Date().toLocaleDateString();
+let dataSalva = localStorage.getItem("dataDiario");
+let inscritos = localStorage.getItem("inscritosDiario");
+
+if(dataSalva !== hoje){
+    localStorage.setItem("dataDiario", hoje);
+    localStorage.setItem("inscritosDiario", 0);
+    inscritos = 0;
+}
+
+inscritos = parseInt(inscritos) || 0;
+
+function horarioFechado(){
+let agora = new Date();
+return agora.getHours() >= HORA_DIARIO;
+}
+
+function atualizarTela(){
+
+let restantes = LIMITE - inscritos;
+
+document.getElementById("contador").innerText = inscritos;
+document.getElementById("restantes").innerText = restantes;
+
+let botao = document.getElementById("btnInscrever");
+
+if(restantes <= 5 && restantes > 0){
+    document.getElementById("alertaVagas").innerHTML =
+    "<span class='ultimas'>🚨 ÚLTIMAS VAGAS DISPONÍVEIS!</span>";
+}
+
+if(inscritos >= LIMITE){
+    botao.disabled = true;
+    botao.style.background = "gray";
+    document.getElementById("alertaVagas").innerHTML =
+    "<span class='lotado'>INSCRIÇÕES ENCERRADAS - LIMITE ATINGIDO</span>";
+}
+
+if(horarioFechado()){
+    botao.disabled = true;
+    botao.style.background = "gray";
+    document.getElementById("statusHorario").innerText =
+    "INSCRIÇÕES FECHADAS - O DIÁRIO JÁ COMEÇOU";
+}
+
+}
+
+atualizarTela();
+
+function enviar(){
+
+if(inscritos >= LIMITE || horarioFechado()){
+    alert("Inscrições encerradas!");
+    return;
+}
+
+let email = document.getElementById("email").value;
+let nick = document.getElementById("nick").value;
+let telefone = document.getElementById("telefone").value;
+let tipoPix = document.getElementById("tipoPix").value;
+let chavePix = document.getElementById("chavePix").value;
+
+if(!email || !nick || !telefone || !tipoPix || !chavePix){
+    alert("Preencha todos os campos!");
+    return;
+}
+
+inscritos++;
+localStorage.setItem("inscritosDiario", inscritos);
+atualizarTela();
+
+let mensagem = `*NOVA INSCRIÇÃO DIÁRIO GS*%0A
+Email: ${email}%0A
+Nickname: ${nick}%0A
+Telefone: ${telefone}%0A
+Tipo de chave PIX: ${tipoPix}%0A
+Chave PIX: ${chavePix}`;
+
+window.open(`https://wa.me/5511985583600?text=${mensagem}`, "_blank");
+
+document.getElementById("pagina1").classList.remove("ativa");
+document.getElementById("pagina2").classList.add("ativa");
+}
+
+function pago(){
+window.open("https://wa.me/5511985583600?text=PAGO", "_blank");
+}
+
+/* CONTADOR REGRESSIVO */
+
+function atualizarContador(){
+let agora = new Date();
+let horario = new Date();
+horario.setHours(HORA_DIARIO,0,0);
+
+if(agora > horario){
+    horario.setDate(horario.getDate() + 1);
+}
+
+let diff = horario - agora;
+
+let h = Math.floor(diff / (1000*60*60));
+let m = Math.floor((diff % (1000*60*60)) / (1000*60));
+let s = Math.floor((diff % (1000*60)) / 1000);
+
+document.getElementById("contadorTempo").innerText =
+`${h}h ${m}m ${s}s`;
+}
+
+setInterval(atualizarContador, 1000);
+
+</script>
+
+</body>
+</html>
